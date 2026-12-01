@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use eframe::egui::{self, RichText, Ui};
 
 use super::buttons::secondary_button;
-use crate::constants::layout::DIALOG_WIDTH;
+use crate::constants::layout::{DIALOG_WIDTH, MULTILINE_MAX_HEIGHT};
 use crate::constants::text;
 
 pub enum DialogResult {
@@ -11,7 +11,9 @@ pub enum DialogResult {
     Closed,
 }
 
-/// A modal dialog with a title. Escape or a click on the backdrop closes it.
+/// A modal dialog with a title. Escape or a click on the backdrop closes it. Its multi-line fields
+/// scroll inside a fixed height ([`multiline_field`]), so a long text can't push its buttons off
+/// screen.
 pub fn dialog(ctx: &egui::Context, id: &str, title: &str, content: impl FnOnce(&mut Ui)) -> DialogResult {
     let response = egui::Modal::new(egui::Id::unique(id)).show(ctx, |ui| {
         let width = DIALOG_WIDTH.min(ctx.content_rect().width() - 32.0);
@@ -21,6 +23,45 @@ pub fn dialog(ctx: &egui::Context, id: &str, title: &str, content: impl FnOnce(&
         content(ui);
     });
     if response.should_close() { DialogResult::Closed } else { DialogResult::Open }
+}
+
+/// A multi-line text field that grows with its text up to `MULTILINE_MAX_HEIGHT`, then scrolls.
+pub fn multiline_field(ui: &mut Ui, value: &mut String, hint: &str, rows: usize) -> egui::Response {
+    egui::ScrollArea::vertical()
+        .id_salt(ui.next_auto_id())
+        .max_height(MULTILINE_MAX_HEIGHT)
+        .auto_shrink([false, true])
+        .show(ui, |ui| {
+            ui.add(
+                egui::TextEdit::multiline(value)
+                    .hint_text(hint)
+                    .desired_rows(rows)
+                    .desired_width(f32::INFINITY),
+            )
+        })
+        .inner
+}
+
+/// A labelled menu of checkboxes for choosing several of `options`, such as a pull request's
+/// assignees. The button shows what is chosen.
+pub fn pick_many(ui: &mut Ui, label: &str, options: &[String], chosen: &mut Vec<String>) {
+    field_label(ui, label);
+    let summary = if chosen.is_empty() { text::NONE_CHOSEN.to_owned() } else { chosen.join(", ") };
+    ui.menu_button(format!("{summary} ▾"), |ui| {
+        if options.is_empty() {
+            ui.label(text::NOTHING_TO_CHOOSE);
+        }
+        for option in options {
+            let mut on = chosen.contains(option);
+            if ui.checkbox(&mut on, option).changed() {
+                if on {
+                    chosen.push(option.clone());
+                } else {
+                    chosen.retain(|name| name != option);
+                }
+            }
+        }
+    });
 }
 
 pub fn field_label(ui: &mut Ui, label: &str) {

@@ -1,5 +1,20 @@
 use super::{Diff, FileChange, MergeMethod};
 
+/// Who can be assigned to or review a repository's pull requests, and its labels.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct PullOptions {
+    pub people: Vec<String>,
+    pub labels: Vec<String>,
+}
+
+/// Assignees, reviewers and labels chosen for a new pull request.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct PullExtras {
+    pub assignees: Vec<String>,
+    pub reviewers: Vec<String>,
+    pub labels: Vec<String>,
+}
+
 /// An open pull request, as listed in the Pull requests tab.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PullRequest {

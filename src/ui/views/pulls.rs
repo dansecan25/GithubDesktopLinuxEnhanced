@@ -9,7 +9,7 @@ use crate::models::{MergeMethod, PullDetail, PullRequest, ReviewEvent};
 use crate::stores::{Loadable, RepoStore};
 use crate::ui::actions::{Action, PullView};
 use crate::ui::components::{
-    empty_state, loadable_status, muted_text, option_hint, primary_button, secondary_button,
+    empty_state, loadable_status, multiline_field, muted_text, option_hint, primary_button, secondary_button,
 };
 use crate::ui::dialogs::Dialog;
 use crate::ui::theme;
@@ -184,12 +184,7 @@ fn conversation(ui: &mut Ui, repo: &mut RepoStore, pull: &PullRequest, actions: 
         other => loadable_status(ui, other),
     }
     ui.add_space(f32::from(PANEL_PADDING));
-    ui.add(
-        egui::TextEdit::multiline(&mut repo.pull_comment)
-            .hint_text(text::COMMENT_HINT)
-            .desired_rows(COMMIT_DESCRIPTION_ROWS)
-            .desired_width(f32::INFINITY),
-    );
+    multiline_field(ui, &mut repo.pull_comment, text::COMMENT_HINT, COMMIT_DESCRIPTION_ROWS);
     let ready = !repo.pull_comment.trim().is_empty() && !repo.pull_sending;
     if primary_button(ui, text::COMMENT_BUTTON, ready).clicked() {
         actions.push(Action::PostComment { number: pull.number, body: repo.pull_comment.clone() });
@@ -277,12 +272,7 @@ fn merge_label(method: MergeMethod) -> &'static str {
 /// GitHub's "Review changes": a message and a verdict.
 fn review_box(ui: &mut Ui, repo: &mut RepoStore, actions: &mut Vec<Action>) {
     ui.label(RichText::new(text::REVIEW_CHANGES).strong());
-    ui.add(
-        egui::TextEdit::multiline(&mut repo.review_body)
-            .hint_text(text::REVIEW_HINT)
-            .desired_rows(COMMIT_DESCRIPTION_ROWS)
-            .desired_width(f32::INFINITY),
-    );
+    multiline_field(ui, &mut repo.review_body, text::REVIEW_HINT, COMMIT_DESCRIPTION_ROWS);
     for (event, label, hint) in [
         (ReviewEvent::Comment, text::REVIEW_COMMENT, text::REVIEW_COMMENT_HINT),
         (ReviewEvent::Approve, text::REVIEW_APPROVE, text::REVIEW_APPROVE_HINT),

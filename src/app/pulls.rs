@@ -6,7 +6,7 @@ use crate::constants::git::DEFAULT_REMOTE;
 use crate::constants::text;
 use crate::git::remote;
 use crate::github::{self, pulls};
-use crate::models::{LineTarget, MergeMethod, PullRequest, PullSend};
+use crate::models::{LineTarget, MergeMethod, PullExtras, PullOptions, PullRequest, PullSend};
 use crate::services::tasks::{OperationKind, TaskOutput};
 use crate::stores::Loadable;
 use crate::ui::actions::{PullView, Tab};
@@ -189,9 +189,19 @@ impl DesktopApp {
             title: title.unwrap_or_default(),
             body: String::new(),
             draft: false,
+            options: None,
+            extras: PullExtras::default(),
+            me: self.settings.github_login.clone(),
         };
         self.dialog = Some(Dialog::CreatePull(form));
         self.dialog_opening += 1;
+        if let (Some(token), Some(slug)) = (self.token(), self.github_slug()) {
+            let path = repo.path.clone();
+            self.tasks.spawn(move || TaskOutput::PullOptionsLoaded {
+                result: pulls::options(&token, &slug),
+                repo: path,
+            });
+        }
     }
 
     pub(super) fn create_pull(&mut self, form: PullForm) {
@@ -209,8 +219,12 @@ impl DesktopApp {
             base: form.base,
             draft: form.draft,
         };
+        let extras = form.extras;
         self.tasks.spawn(move || TaskOutput::PullCreated {
-            result: pulls::create(&token, &slug, &pull),
+            result: pulls::create(&token, &slug, &pull).map(|number| {
+                let failed = pulls::add_extras(&token, &slug, number, &extras).err();
+                (number, failed.map(|error| text::pull_extras_failed(number, &error)))
+            }),
             repo: path,
         });
     }
@@ -301,7 +315,8 @@ impl DesktopApp {
                 let Some(repo) = self.repo.as_mut() else { return };
                 repo.pull_sending = false;
                 match result {
-                    Ok(number) => {
+                    Ok((number, extras_failed)) => {
+                        self.error = extras_failed;
                         self.dialog = None;
                         self.tab = Tab::PullRequests;
                         repo.selected_pull = Some(number);
@@ -311,6 +326,13 @@ impl DesktopApp {
                     }
                     Err(error) => self.error = Some(error),
                 }
+            }
+            TaskOutput::PullOptionsLoaded { repo: path, result } if is_current(&path) => {
+                let Some(Dialog::CreatePull(form)) = self.dialog.as_mut() else { return };
+                form.options = Some(result.unwrap_or_else(|error| {
+                    self.error = Some(text::pull_options_failed(&error));
+                    PullOptions::default()
+                }));
             }
             TaskOutput::PullFetched { repo: path, result } if is_current(&path) => {
                 self.finish_operation();

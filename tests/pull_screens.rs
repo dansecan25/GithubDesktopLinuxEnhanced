@@ -6,6 +6,7 @@ use std::path::Path;
 
 use eframe::egui;
 use egui_kittest::Harness;
+use egui_kittest::kittest::{NodeT, Queryable};
 use github_desktop_enhanced::git::parse::parse_diff;
 use github_desktop_enhanced::models::{
     ChangeKind, Checks, DiffSide, FileChange, LineTarget, MergeMethod, Mergeability, PullComment, PullDetail,
@@ -164,4 +165,74 @@ fn renders_pull_request_pages() {
     let target = LineTarget { path: "src/server.rs".into(), line: 8, side: DiffSide::Right, reply_to: None };
     commenting.line_comment = Some((target, "Should this be documented in the README?".into()));
     render("pull-line-comment", WIDE, commenting);
+}
+
+/// A long description used to push the dialog's buttons off screen. The description box now
+/// scrolls inside a fixed height, so the buttons and the assignee, reviewer and label pickers stay
+/// in view.
+#[test]
+#[ignore = "needs a GPU or software Vulkan; run with --ignored"]
+fn create_pull_dialog_keeps_its_buttons_in_view() {
+    use github_desktop_enhanced::models::{PullExtras, PullOptions};
+    use github_desktop_enhanced::services::update;
+    use github_desktop_enhanced::ui::dialogs::{self, Dialog, DialogContext, PullForm};
+
+    let settings = Settings { github_login: Some("sam".into()), ..Settings::default() };
+    let body = (1..=60).map(|line| format!("Line {line} of a long description\n")).collect::<String>();
+    let mut dialog = Dialog::CreatePull(PullForm {
+        head: "feature".into(),
+        base: "main".into(),
+        bases: vec!["main".into()],
+        title: "A pull request with a long description".into(),
+        body,
+        draft: false,
+        options: Some(PullOptions {
+            people: vec!["sam".into(), "alex".into()],
+            labels: vec!["bug".into(), "enhancement".into()],
+        }),
+        extras: PullExtras { labels: vec!["enhancement".into()], ..PullExtras::default() },
+        me: Some("sam".into()),
+    });
+    let status = update::Status::Idle;
+    let mut fonts_installed = false;
+    // The dialog's fields have their label above them, not linked to them, which kittest flags.
+    let mut harness = Harness::builder()
+        .with_size([1200.0, 800.0])
+        .with_theme(egui::Theme::Dark)
+        .with_accessibility_check(false)
+        .build_ui(move |ui| {
+            if !fonts_installed {
+                theme::install_fonts(ui.ctx());
+                fonts_installed = true;
+            }
+            theme::apply(ui.ctx(), ThemeChoice::Dark);
+            let context = DialogContext {
+                settings: &settings,
+                editors: &[],
+                update_status: &status,
+                can_update: false,
+                signing_in: false,
+                busy: false,
+                operation: None,
+                progress: None,
+                can_cancel: false,
+                sending: false,
+                opening: 0,
+            };
+            dialogs::show(ui.ctx(), &mut dialog, &context, &mut Vec::new());
+        });
+    // A centered modal grows toward its full height over a few frames.
+    for _ in 0..30 {
+        harness.step();
+    }
+    save(&mut harness, "dialog-create-pull-long");
+    let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1200.0, 800.0));
+    for label in ["Create pull request", "Assign myself"] {
+        let node = harness
+            .get_all_by_role(egui::accesskit::Role::Button)
+            .find(|node| node.accesskit_node().label().as_deref() == Some(label))
+            .unwrap_or_else(|| panic!("no {label} button"));
+        assert!(screen.contains_rect(node.rect()), "{label} is off screen: {:?}", node.rect());
+    }
+    assert!(harness.query_by_label_contains("enhancement").is_some());
 }

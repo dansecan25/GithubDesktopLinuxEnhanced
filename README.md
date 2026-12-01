@@ -87,7 +87,8 @@ Available now:
   **Convert to draft**, open it on GitHub, or **Check out branch** (pull requests from forks too).
   **Files changed** shows each file's diff with the line comments under their lines; click a line
   number to comment on it, or to reply in its thread. **Create pull request…** in the branch menu
-  opens one from the current branch, as a draft if you like.
+  opens one from the current branch, as a draft if you like, with assignees ("Assign myself"),
+  reviewers and labels.
 - **Tags for releases**: create a tag on the current commit (branch menu) or any commit (right-click
   in History). The dialog suggests the next patch, minor and major version after your highest
   `vX.Y.Z` tag, can make an annotated tag with release notes, and pushes it so a release workflow

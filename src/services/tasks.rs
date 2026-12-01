@@ -145,9 +145,15 @@ pub enum TaskOutput {
         sent: PullSend,
         result: Result<(), String>,
     },
+    /// The new pull request's number, and what went wrong adding its assignees, reviewers or labels.
     PullCreated {
         repo: PathBuf,
-        result: Result<u64, String>,
+        result: Result<(u64, Option<String>), String>,
+    },
+    /// The people and labels the create pull request dialog offers.
+    PullOptionsLoaded {
+        repo: PathBuf,
+        result: Result<crate::models::PullOptions, String>,
     },
     /// A pull request's branch was fetched; the app switches to it next.
     PullFetched {
@@ -186,6 +192,7 @@ impl TaskOutput {
             Self::PullDetail { .. } => "showing a pull request",
             Self::PullSent { .. } => "updating a pull request",
             Self::PullCreated { .. } => "creating a pull request",
+            Self::PullOptionsLoaded { .. } => "loading people and labels",
             Self::PullFetched { .. } => "checking out a pull request",
             Self::DeviceCode(_) => "starting browser sign-in",
             Self::AccountLoaded(_) | Self::SignedIn(_) | Self::SignedOut(_) => "updating the GitHub account",

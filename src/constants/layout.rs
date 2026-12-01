@@ -29,6 +29,9 @@ pub const DIFF_LINE_NUMBER_WIDTH: f32 = 48.0;
 
 pub const COMMIT_DESCRIPTION_ROWS: usize = 4;
 pub const DIALOG_WIDTH: f32 = 460.0;
+/// A multi-line text field grows with its text up to this height, then scrolls, so a long text
+/// can't push a dialog's buttons off screen.
+pub const MULTILINE_MAX_HEIGHT: f32 = 200.0;
 pub const PANEL_PADDING: i8 = 8;
 pub const TAB_AS_SPACES: &str = "    ";
 

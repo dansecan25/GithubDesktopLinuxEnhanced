@@ -6,7 +6,9 @@ use crate::constants::text;
 use crate::models::ProjectVersion;
 use crate::stores::Loadable;
 use crate::ui::actions::Action;
-use crate::ui::components::{danger_button, field_label, muted_text, rounded, secondary_button};
+use crate::ui::components::{
+    danger_button, field_label, multiline_field, muted_text, rounded, secondary_button,
+};
 use crate::ui::theme;
 use crate::utils::version::{next_versions, parse_version, tag_matches};
 
@@ -73,11 +75,7 @@ pub fn show_create(ui: &mut Ui, context: &DialogContext<'_>, form: &mut TagForm,
         }
     });
     field_label(ui, text::TAG_MESSAGE);
-    ui.add(
-        egui::TextEdit::multiline(&mut form.message)
-            .desired_rows(COMMIT_DESCRIPTION_ROWS)
-            .desired_width(f32::INFINITY),
-    );
+    multiline_field(ui, &mut form.message, "", COMMIT_DESCRIPTION_ROWS);
     if form.has_remote {
         rounded(ui, |ui| ui.checkbox(&mut form.push, text::TAG_PUSH));
         ui.label(muted_text(ui, text::TAG_RELEASE_HINT));

@@ -964,3 +964,30 @@ fn branches_are_listed_newest_commit_first() {
     assert_eq!(newest.committed, Some(1_704_067_200));
     assert!(listed.iter().all(|branch| branch.committed.is_some()));
 }
+
+#[test]
+fn pull_merges_when_both_sides_have_commits() {
+    let server = TempRepo::new();
+    server.write("a.txt", "one\n");
+    git(&server.0, &["add", "."]);
+    git(&server.0, &["commit", "-m", "first"]);
+    let parent = std::env::temp_dir().join(format!("gde-pull-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&parent);
+    std::fs::create_dir_all(&parent).unwrap();
+    let local = TempRepo(repository::clone(&server.0.to_string_lossy(), &parent).unwrap());
+    git(&local.0, &["config", "user.name", "Test"]);
+    git(&local.0, &["config", "user.email", "test@example.invalid"]);
+    git(&local.0, &["config", "commit.gpgsign", "false"]);
+
+    server.write("theirs.txt", "from the server\n");
+    git(&server.0, &["add", "."]);
+    git(&server.0, &["commit", "-m", "their work"]);
+    local.write("mine.txt", "local work\n");
+    git(&local.0, &["add", "."]);
+    git(&local.0, &["commit", "-m", "my work"]);
+
+    remote::pull(&local.0).unwrap();
+    assert!(local.0.join("theirs.txt").exists() && local.0.join("mine.txt").exists());
+    assert_eq!(git(&local.0, &["rev-list", "--count", "--merges", "HEAD"]).trim(), "1");
+    let _ = std::fs::remove_dir_all(&parent);
+}

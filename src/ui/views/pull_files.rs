@@ -12,7 +12,7 @@ use crate::stores::{Loadable, RepoStore};
 use crate::ui::actions::Action;
 use crate::ui::components::{
     LineNote, LineNotes, diff_view_with_notes, empty_state, file_row, left_clicked, loadable_status,
-    muted_text, primary_button, secondary_button,
+    multiline_field, muted_text, primary_button, secondary_button,
 };
 
 pub fn files(ui: &mut Ui, repo: &mut RepoStore, pull: &PullRequest, actions: &mut Vec<Action>) {
@@ -68,12 +68,7 @@ pub fn files(ui: &mut Ui, repo: &mut RepoStore, pull: &PullRequest, actions: &mu
 fn composer(ui: &mut Ui, target: &LineTarget, body: &mut String, sending: bool, actions: &mut Vec<Action>) {
     ui.label(RichText::new(text::line_comment_on(&target.path, target.line)).strong());
     let hint = if target.reply_to.is_some() { text::REPLY_FIELD } else { text::LINE_COMMENT_FIELD };
-    let field = ui.add(
-        egui::TextEdit::multiline(body)
-            .hint_text(hint)
-            .desired_rows(COMMIT_DESCRIPTION_ROWS)
-            .desired_width(f32::INFINITY),
-    );
+    let field = multiline_field(ui, body, hint, COMMIT_DESCRIPTION_ROWS);
     if body.is_empty() && !field.has_focus() {
         field.request_focus();
     }

@@ -16,8 +16,8 @@ pub use conflict::{ConflictBlock, ConflictChoice, ConflictFile, Segment};
 pub use diff::{Diff, DiffLine, DiffLineKind, ImagePair, ImageSide, LineSelection, LineToggle, PreviewImage};
 pub use merge::{InProgress, MergeMethod, MergePreview, RebaseState};
 pub use pull::{
-    Checks, DiffSide, LineTarget, Mergeability, PullComment, PullDetail, PullFile, PullList, PullRequest,
-    PullSend, ReviewComment, ReviewEvent,
+    Checks, DiffSide, LineTarget, Mergeability, PullComment, PullDetail, PullExtras, PullFile, PullList,
+    PullOptions, PullRequest, PullSend, ReviewComment, ReviewEvent,
 };
 pub use snapshot::{BranchStatus, RepoSnapshot};
 pub use stash::StashEntry;

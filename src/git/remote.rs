@@ -18,9 +18,17 @@ pub fn fetch(path: &Path) -> GitResult<()> {
     Ok(())
 }
 
-/// Pulls with the user's own `pull.rebase` / `pull.ff` configuration.
+/// Pulls with the user's own `pull.rebase` / `pull.ff` configuration. Without either, git refuses
+/// to pull into a branch that has commits of its own ("You have divergent branches"), so it merges,
+/// as GitHub Desktop does. A conflicting merge then shows up like any other merge.
 pub fn pull(path: &Path) -> GitResult<()> {
-    run(path, &["pull", "--progress"])?;
+    let configured =
+        |key: &str| run(path, &["config", "--get", key]).is_ok_and(|value| !value.trim().is_empty());
+    if configured("pull.rebase") || configured("pull.ff") {
+        run(path, &["pull", "--progress"])?;
+    } else {
+        run(path, &["pull", "--progress", "--no-rebase"])?;
+    }
     Ok(())
 }
 

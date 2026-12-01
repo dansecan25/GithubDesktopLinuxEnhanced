@@ -95,6 +95,7 @@ impl DesktopApp {
             | TaskOutput::PullDetail { .. }
             | TaskOutput::PullSent { .. }
             | TaskOutput::PullCreated { .. }
+            | TaskOutput::PullOptionsLoaded { .. }
             | TaskOutput::PullFetched { .. }) => self.apply_pull_output(pull),
             TaskOutput::ProjectVersions { repo, target, result } => {
                 let is_current = self.repo_path().as_ref() == Some(&repo);

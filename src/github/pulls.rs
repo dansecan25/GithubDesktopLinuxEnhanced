@@ -9,7 +9,7 @@ use crate::constants::github::{API_BASE, API_TIMEOUT, MAX_PULL_PAGES, MAX_PULLS,
 use crate::git::parse::parse_diff;
 use crate::models::{
     ChangeKind, Checks, DiffSide, FileChange, LineTarget, MergeMethod, Mergeability, PullComment, PullDetail,
-    PullFile, PullList, PullRequest, ReviewComment, ReviewEvent,
+    PullExtras, PullFile, PullList, PullOptions, PullRequest, ReviewComment, ReviewEvent,
 };
 
 #[derive(Deserialize)]
@@ -406,6 +406,54 @@ pub struct NewPull {
     pub head: String,
     pub base: String,
     pub draft: bool,
+}
+
+/// The people who can be assigned (and asked to review) and the labels of a repository.
+pub fn options(token: &str, slug: &str) -> Result<PullOptions, String> {
+    #[derive(Deserialize)]
+    struct User {
+        login: String,
+    }
+    #[derive(Deserialize)]
+    struct Label {
+        name: String,
+    }
+    let agent = agent(API_TIMEOUT);
+    let people: Vec<User> = all_pages(&agent, token, &format!("{API_BASE}/repos/{slug}/assignees?"))?;
+    let labels: Vec<Label> = all_pages(&agent, token, &format!("{API_BASE}/repos/{slug}/labels?"))?;
+    Ok(PullOptions {
+        people: people.into_iter().map(|user| user.login).collect(),
+        labels: labels.into_iter().map(|label| label.name).collect(),
+    })
+}
+
+/// Assigns people, adds labels and asks for reviews on a pull request. Each is tried even if
+/// another fails; the error says which failed.
+pub fn add_extras(token: &str, slug: &str, number: u64, extras: &PullExtras) -> Result<(), String> {
+    let issue = format!("{API_BASE}/repos/{slug}/issues/{number}");
+    let requests = [
+        (
+            "assigning people",
+            format!("{issue}/assignees"),
+            serde_json::json!({ "assignees": extras.assignees }),
+        ),
+        ("adding labels", format!("{issue}/labels"), serde_json::json!({ "labels": extras.labels })),
+        (
+            "asking for reviews",
+            format!("{API_BASE}/repos/{slug}/pulls/{number}/requested_reviewers"),
+            serde_json::json!({ "reviewers": extras.reviewers }),
+        ),
+    ];
+    let chosen = [!extras.assignees.is_empty(), !extras.labels.is_empty(), !extras.reviewers.is_empty()];
+    let failures: Vec<String> = requests
+        .iter()
+        .zip(chosen)
+        .filter(|(_, chosen)| *chosen)
+        .filter_map(|((what, url, body), _)| {
+            send(token, "POST", url, body).err().map(|error| format!("{what} failed: {error}"))
+        })
+        .collect();
+    if failures.is_empty() { Ok(()) } else { Err(failures.join("; ")) }
 }
 
 /// Creates a pull request and returns its number.

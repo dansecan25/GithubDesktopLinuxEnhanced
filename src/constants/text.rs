@@ -700,3 +700,20 @@ pub fn time_ago(count: i64, unit: &str) -> String {
     let plural = if count == 1 { "" } else { "s" };
     format!("{count} {unit}{plural} ago")
 }
+
+// Assignees, reviewers and labels of a new pull request.
+pub const PULL_ASSIGNEES: &str = "Assignees";
+pub const PULL_REVIEWERS: &str = "Reviewers";
+pub const PULL_LABELS: &str = "Labels";
+pub const ASSIGN_MYSELF: &str = "Assign myself";
+pub const NONE_CHOSEN: &str = "None";
+pub const NOTHING_TO_CHOOSE: &str = "None available in this repository";
+pub const LOADING_PULL_OPTIONS: &str = "Loading people and labels…";
+
+pub fn pull_options_failed(error: &str) -> String {
+    format!("Could not load the repository's people and labels: {error}")
+}
+
+pub fn pull_extras_failed(number: u64, error: &str) -> String {
+    format!("Pull request #{number} was created, but {error}")
+}
